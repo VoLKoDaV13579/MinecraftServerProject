@@ -143,8 +143,8 @@ class AuthMeUserRepository
      */
     public function getRegistrationsForDate(Carbon $date): int
     {
-        $dayStart = $date->startOfDay()->timestamp * 1000;
-        $dayEnd = $date->endOfDay()->timestamp * 1000;
+        $dayStart = $date->copy()->startOfDay()->timestamp * 1000;
+        $dayEnd = $date->copy()->endOfDay()->timestamp * 1000;
 
         return AuthMeUser::whereBetween('regdate', [$dayStart, $dayEnd])->count();
     }
@@ -188,9 +188,11 @@ class AuthMeUserRepository
      */
     public function search(string $query, int $limit = 10): Collection
     {
-        return AuthMeUser::where('username', 'like', "%{$query}%")
-            ->orWhere('realname', 'like', "%{$query}%")
-            ->orWhere('email', 'like', "%{$query}%")
+        $searchTerm = '%' . str_replace(['%', '_'], ['\%', '\_'], $query) . '%';
+
+        return AuthMeUser::where('username', 'like', $searchTerm)
+            ->orWhere('realname', 'like', $searchTerm)
+            ->orWhere('email', 'like', $searchTerm)
             ->limit($limit)
             ->get();
     }

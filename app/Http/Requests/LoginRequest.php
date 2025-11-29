@@ -46,11 +46,11 @@ class LoginRequest extends FormRequest
     }
 
 
-    public function PrepareForValidation(): void
+    public function prepareForValidation(): void
     {
         if($this->has('username')){
             $this->merge([
-                'username' => $this->get('username')
+                'username' => strtolower($this->input('username'))
             ]);
         }
     }

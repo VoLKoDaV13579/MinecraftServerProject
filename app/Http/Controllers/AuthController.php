@@ -67,7 +67,7 @@ class AuthController extends Controller
             RateLimiter::hit($request->throttleKey());
             Log::error('Login error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'email' => $request->input('email')
+                'username' => $request->input('username')
             ]);
 
             return $this->errorResponse('Ошибка при входе в систему', 500);
