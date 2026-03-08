@@ -8,16 +8,14 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
-use App\Services\AuthMeAuthService;
+use App\Contracts\Services\AuthServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
-
 class AuthController extends Controller
 {
     public function __construct(
-        private AuthMeAuthService $authService
+        private AuthServiceInterface $authService
     )
     {
     }
@@ -47,11 +45,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         try {
-            $request->ensureIsNotRateLimited();
-
             $result = $this->authService->login($request->validated(), $request);
-
-            RateLimiter::clear($request->throttleKey());
 
             return $this->successResponse([
                 'user' => new UserResource($result['user']),
@@ -61,13 +55,11 @@ class AuthController extends Controller
                 'message' => 'Успешная авторизация'
             ]);
         } catch (AuthMeAuthException $e) {
-            RateLimiter::hit($request->throttleKey());
             return $this->errorResponse($e->getMessage(), $e->getStatusCode());
         } catch (\Exception $e) {
-            RateLimiter::hit($request->throttleKey());
             Log::error('Login error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'email' => $request->input('email')
+                'username' => $request->input('username')
             ]);
 
             return $this->errorResponse('Ошибка при входе в систему', 500);

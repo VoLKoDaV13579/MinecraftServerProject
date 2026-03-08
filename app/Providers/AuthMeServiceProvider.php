@@ -2,7 +2,13 @@
 
 namespace App\Providers;
 
+use App\Contracts\Repositories\StatsRepositoryInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Contracts\Services\AuthServiceInterface;
+use App\Contracts\Services\PasswordServiceInterface;
+use App\Contracts\Services\StatsServiceInterface;
 use App\Models\AuthMeUser;
+use App\Repositories\AuthMeStatsRepository;
 use App\Repositories\AuthMeUserRepository;
 use App\Services\AuthMeAuthService;
 use App\Services\AuthMePasswordService;
@@ -12,42 +18,34 @@ use Illuminate\Support\ServiceProvider;
 
 class AuthMeServiceProvider extends ServiceProvider
 {
-    /**
-     * Register services.
-     */
+    public array $singletons = [
+        UserRepositoryInterface::class  => AuthMeUserRepository::class,
+        StatsRepositoryInterface::class => AuthMeStatsRepository::class,
+        PasswordServiceInterface::class => AuthMePasswordService::class,
+    ];
+
     public function register(): void
     {
-        // Явная регистрация репозитория
-        $this->app->singleton(AuthMeUserRepository::class, function ($app) {
-            return new AuthMeUserRepository();
-        });
-
-        $this->app->singleton(AuthMePasswordService::class);
-
-        $this->app->singleton(AuthMeAuthService::class, function ($app) {
+        $this->app->singleton(AuthServiceInterface::class, function ($app) {
             return new AuthMeAuthService(
-                $app->make(AuthMeUserRepository::class),
-                $app->make(AuthMePasswordService::class)
+                $app->make(UserRepositoryInterface::class),
+                $app->make(PasswordServiceInterface::class)
             );
         });
 
-        $this->app->singleton(AuthMeStatsService::class, function ($app) {
+        $this->app->singleton(StatsServiceInterface::class, function ($app) {
             return new AuthMeStatsService(
-                $app->make(AuthMeUserRepository::class)
+                $app->make(StatsRepositoryInterface::class)
             );
         });
     }
 
-    /**
-     * Bootstrap services.
-     */
     public function boot(): void
     {
-        // Регистрируем кастомный user provider
         Auth::provider('authme', function ($app, array $config) {
             return new AuthMeUserProvider(
-                $app->make(AuthMePasswordService::class),
-                $config['model'] ?? AuthMeUser::class // Добавляем поддержку конфигурации модели
+                $app->make(PasswordServiceInterface::class),
+                $config['model'] ?? AuthMeUser::class
             );
         });
     }

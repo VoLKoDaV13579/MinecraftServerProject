@@ -2,93 +2,85 @@
 
 namespace App\Services;
 
-use App\Repositories\AuthMeUserRepository;
+use App\Contracts\Repositories\StatsRepositoryInterface;
+use App\Contracts\Services\StatsServiceInterface;
+use App\Http\Resources\OnlineUserResource;
 use Carbon\Carbon;
 
-class AuthMeStatsService
+class AuthMeStatsService implements StatsServiceInterface
 {
     public function __construct(
-        private AuthMeUserRepository $userRepository
+        private StatsRepositoryInterface $statsRepository
     )
     {
     }
 
-    /**
-     * Получить общую статистику
-     */
     public function getGeneralStats(): array
     {
         return [
-            'total_users' => $this->userRepository->getTotalUsers(),
-            'online_users' => $this->userRepository->getOnlineUsersCount(),
-            'registered_today' => $this->userRepository->getRegisteredToday(),
-            'registered_this_week' => $this->userRepository->getRegisteredThisWeek(),
-            'registered_this_month' => $this->userRepository->getRegisteredThisMonth(),
+            'total_users' => $this->statsRepository->getTotalUsers(),
+            'online_users' => $this->statsRepository->getOnlineUsersCount(),
+            'registered_today' => $this->statsRepository->getRegisteredToday(),
+            'registered_this_week' => $this->statsRepository->getRegisteredThisWeek(),
+            'registered_this_month' => $this->statsRepository->getRegisteredThisMonth(),
         ];
     }
 
-    /**
-     * Получить список онлайн игроков
-     */
     public function getOnlineUsers(): array
     {
-        return $this->userRepository->getOnlineUsers()->map(function ($user) {
-            return [
-                'username' => $user->username,
-                'realname' => $user->realname,
-                'world' => $user->world,
-                'coordinates' => $user->getCoordinates(),
-                'last_login' => $user->getFormattedLastLogin()
-            ];
-        })->toArray();
+        $onlineUsers = $this->statsRepository->getOnlineUsers();
+
+        return OnlineUserResource::collection($onlineUsers)
+            ->resolve();
     }
 
     /**
-     * Получить статистику регистраций по дням
+     * Получить статистику регистраций по дням (оптимизировано: 1 запрос вместо N)
      */
     public function getRegistrationStats(int $days = 30): array
     {
-        $stats = [];
         $startDate = Carbon::now()->subDays($days);
+        $endDate = Carbon::now();
 
+        $registrations = $this->statsRepository->getRegistrationsByDateRange($startDate, $endDate);
+
+        $stats = [];
         for ($i = 0; $i < $days; $i++) {
-            $date = $startDate->copy()->addDays($i);
-            $count = $this->userRepository->getRegistrationsForDate($date);
-
+            $date = $startDate->copy()->addDays($i)->format('Y-m-d');
             $stats[] = [
-                'date' => $date->format('Y-m-d'),
-                'count' => $count
+                'date' => $date,
+                'count' => $registrations[$date] ?? 0,
             ];
         }
 
         return $stats;
     }
 
-    /**
-     * Получить топ игроков по времени игры
-     */
     public function getTopPlayers(int $limit = 10): array
     {
-        return $this->userRepository->getTopPlayersByPlaytime($limit);
+        return $this->statsRepository->getTopPlayersByLastLogin($limit)
+            ->map(function ($user) {
+                return [
+                    'username' => $user->username,
+                    'realname' => $user->realname,
+                    'last_login' => $user->getFormattedLastLogin(),
+                    'registered' => $user->getFormattedRegDate(),
+                ];
+            })
+            ->toArray();
     }
 
-    /**
-     * Получить статистику по мирам
-     */
     public function getWorldStats(): array
     {
-        return $this->userRepository->getWorldStats();
+        return $this->statsRepository->getWorldStats();
     }
 
-    /**
-     * Получить статистику активности
-     */
     public function getActivityStats(): array
     {
-        $totalUsers = $this->userRepository->getTotalUsers();
-        $onlineUsers = $this->userRepository->getOnlineUsersCount();
-        $activeToday = $this->userRepository->getActiveToday();
-        $activeThisWeek = $this->userRepository->getActiveThisWeek();
+        $totalUsers = $this->statsRepository->getTotalUsers();
+        $onlineUsers = $this->statsRepository->getOnlineUsersCount();
+        $activeToday = $this->statsRepository->getActiveToday();
+        $activeThisWeek = $this->statsRepository->getActiveThisWeek();
 
         return [
             'total_users' => $totalUsers,
@@ -101,4 +93,3 @@ class AuthMeStatsService
         ];
     }
 }
-

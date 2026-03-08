@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
-class AuthMePasswordService
+use App\Contracts\Services\PasswordServiceInterface;
+
+class AuthMePasswordService implements PasswordServiceInterface
 {
     /**
      * Хеширует пароль в формате AuthMe SHA256

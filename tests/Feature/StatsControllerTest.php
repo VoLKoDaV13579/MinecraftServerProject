@@ -20,13 +20,11 @@ class StatsControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'success',
-                'server' => [
-                    'total_users',
-                    'online_users',
-                    'registered_today',
-                    'registered_this_week',
-                    'registered_this_month'
-                ]
+                'total_users',
+                'online_users',
+                'registered_today',
+                'registered_this_week',
+                'registered_this_month'
             ]);
     }
 

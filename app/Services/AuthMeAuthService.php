@@ -2,17 +2,19 @@
 
 namespace App\Services;
 
+use App\Contracts\Repositories\UserRepositoryInterface;
+use App\Contracts\Services\AuthServiceInterface;
+use App\Contracts\Services\PasswordServiceInterface;
 use App\Exceptions\AuthMeAuthException;
 use App\Models\AuthMeUser;
-use App\Repositories\AuthMeUserRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
-class AuthMeAuthService
+class AuthMeAuthService implements AuthServiceInterface
 {
     public function __construct(
-        private AuthMeUserRepository  $userRepository,
-        private AuthMePasswordService $passwordService
+        private UserRepositoryInterface  $userRepository,
+        private PasswordServiceInterface $passwordService
     )
     {
     }

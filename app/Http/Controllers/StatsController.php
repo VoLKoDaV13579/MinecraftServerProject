@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\OnlineUserResource;
+use App\Contracts\Services\StatsServiceInterface;
 use App\Http\Resources\StatsResource;
-use App\Services\AuthMeStatsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class StatsController extends Controller
 {
     public function __construct(
-        private AuthMeStatsService $statsService
+        private StatsServiceInterface $statsService
     )
     {
     }
@@ -21,7 +19,7 @@ class StatsController extends Controller
     {
         $stats = $this->statsService->getGeneralStats();
 
-        return $this->successResponse(new StatsResource(['server' => $stats]));
+        return $this->successResponse(new StatsResource($stats));
     }
 
     public function onlineUsers(): JsonResponse

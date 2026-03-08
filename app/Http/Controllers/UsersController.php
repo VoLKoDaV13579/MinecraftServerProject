@@ -7,14 +7,16 @@ use App\Http\Requests\IndexRequest;
 use App\Http\Requests\SearchRequest;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserCollection;
-use App\Repositories\AuthMeUserRepository;
+use App\Contracts\Repositories\StatsRepositoryInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UsersController extends Controller
 {
     public function __construct(
-        private AuthMeUserRepository $userRepository
+        private UserRepositoryInterface  $userRepository,
+        private StatsRepositoryInterface $statsRepository
     )
     {
     }
@@ -84,7 +86,7 @@ class UsersController extends Controller
     public function worlds(): JsonResponse
     {
         $worlds = $this->userRepository->getUniqueWorlds();
-        $worldStats = $this->userRepository->getWorldStats();
+        $worldStats = $this->statsRepository->getWorldStats();
 
         return $this->successResponse([
             'worlds' => $worlds,
